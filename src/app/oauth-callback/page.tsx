@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppDispatch } from "@/src/store/hooks";
 import { authService } from "@/src/services/authService";
-import { checkAuthThunk } from "@/src/store/slices/authSlice";
+import { checkAuthThunk, resolveUserRole } from "@/src/store/slices/authSlice";
 
 function OAuthCallbackContent() {
   const router = useRouter();
@@ -42,18 +42,11 @@ function OAuthCallbackContent() {
         await dispatch(checkAuthThunk());
 
         // Determine role and redirect
-        let rawRole = "";
-        if (typeof user.role === "string") {
-          rawRole = user.role;
-        } else if (user.role && typeof user.role.name === "string") {
-          rawRole = user.role.name;
-        }
+        const role = resolveUserRole(user);
 
-        const role = rawRole.toLowerCase();
-
-        if (role.includes("admin")) {
+        if (role === "admin") {
           router.replace("/admin/dashboard");
-        } else if (role.includes("agent")) {
+        } else if (role === "agent") {
           router.replace("/agent/dashboard");
         } else {
           router.replace("/customer/my-ticket");

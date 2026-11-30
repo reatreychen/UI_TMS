@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
-import { loginThunk, logout, selectIsAuthenticated, selectUser } from "@/src/store/slices/authSlice";
+import { loginThunk, logout, resolveUserRole, selectIsAuthenticated, selectUser } from "@/src/store/slices/authSlice";
 import { API_URL } from "@/src/lib/api";
 
 export default function LoginPage() {
@@ -42,22 +42,15 @@ export default function LoginPage() {
       const user = await dispatch(loginThunk({ email, password })).unwrap();
       triggerToast("Authentication successful. Redirecting to workspace...", "success");
 
-      let rawRole = "";
-      if (typeof user.role === "string") {
-        rawRole = user.role;
-      } else if (user.role && typeof user.role.name === "string") {
-        rawRole = user.role.name;
-      }
-
-      const roleLower = rawRole.toLowerCase();
+      const resolvedRole = resolveUserRole(user);
 
       setTimeout(() => {
-        if (roleLower.includes("admin")) {
+        if (resolvedRole === "admin") {
           router.push("/admin/dashboard");
-        } else if (roleLower.includes("agent")) {
+        } else if (resolvedRole === "agent") {
           router.push("/agent/dashboard");
         } else {
-          router.push("customer/knowledge-base");
+          router.push("/customer/knowledge-base");
         }
       }, 500);
     } catch (err: any) {

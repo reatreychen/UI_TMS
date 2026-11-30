@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  mobileOpen?: boolean;
+  onClose?: () => void;
+}
+
+export function AdminSidebar({ mobileOpen = false, onClose }: AdminSidebarProps) {
   const pathname = usePathname();
 
   const navItems = [
@@ -22,19 +27,39 @@ export function AdminSidebar() {
   ];
 
   return (
-    <aside className="fixed left-0 top-0 h-full w-[280px] bg-surface-container-lowest border-r border-outline-variant shadow-sm flex flex-col p-stack-md z-40">
+    <aside
+      className={`fixed left-0 top-0 h-full w-[280px] bg-surface-container-lowest border-r border-outline-variant shadow-sm flex flex-col p-stack-md z-40 transition-transform duration-200 ease-out ${
+        mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+      }`}
+    >
       {/* Brand Header */}
-      <div className="mb-stack-lg px-2">
-        <Link href={"/customer/knowledge-base"} className="font-headline-md text-headline-md font-bold text-primary">
-          TMS Enterprise
-        </Link>
-        <p className="text-label-md font-label-md text-secondary opacity-70">
-          Admin Suite
-        </p>
+      <div className="mb-stack-lg px-2 flex items-start justify-between gap-2">
+        <div>
+          <Link
+            href="/customer/knowledge-base"
+            onClick={onClose}
+            className="font-headline-md text-headline-md font-bold text-primary"
+          >
+            TMS Enterprise
+          </Link>
+          <p className="text-label-md font-label-md text-secondary opacity-70">
+            Admin Suite
+          </p>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+            className="lg:hidden p-1.5 rounded-lg text-secondary hover:bg-surface-container-high cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        )}
       </div>
 
       {/* Main Navigation */}
-      <nav className="flex-1 space-y-1">
+      <nav className="flex-1 space-y-1 overflow-y-auto pr-1">
         {navItems.map((item) => {
           const isActive =
             pathname === item.href ||
@@ -43,6 +68,7 @@ export function AdminSidebar() {
             <Link
               key={item.name}
               href={item.href}
+              onClick={onClose}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${
                 isActive
                   ? "bg-secondary-container text-on-secondary-container font-semibold shadow-xs"
@@ -56,7 +82,19 @@ export function AdminSidebar() {
             </Link>
           );
         })}
-      </nav>  
+      </nav>
+
+      {/* Cross-Portal Switcher */}
+      <div className="pt-3 mt-3 border-t border-outline-variant">
+        <Link
+          href="/agent/dashboard"
+          onClick={onClose}
+          className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-secondary hover:bg-surface-container-high transition-colors"
+        >
+          <span className="material-symbols-outlined">support_agent</span>
+          <span className="font-body-md text-body-md">Switch to Agent View</span>
+        </Link>
+      </div>
     </aside>
   );
 }

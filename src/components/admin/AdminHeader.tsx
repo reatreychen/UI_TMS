@@ -6,7 +6,11 @@ import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
 import { selectUser, logout } from "@/src/store/slices/authSlice";
 import { NotificationBell } from "@/src/components/NotificationBell";
 
-export function AdminHeader() {
+interface AdminHeaderProps {
+  onMenuClick?: () => void;
+}
+
+export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const user = useAppSelector(selectUser);
@@ -25,9 +29,19 @@ export function AdminHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 w-full bg-surface border-b border-outline-variant flex items-center justify-between px-gutter h-16 ml-[280px] max-w-[calc(100%-280px)]">
-      {/* Search Input Bar */}
-      <div className="flex items-center flex-1 max-w-xl">
+    <header className="sticky top-0 z-30 w-full bg-surface border-b border-outline-variant flex items-center justify-between px-3 sm:px-gutter gap-2 sm:gap-4 h-16 ml-0 lg:ml-[280px] lg:max-w-[calc(100%-280px)]">
+      {/* Mobile Menu + Search Input Bar */}
+      <div className="flex items-center gap-2 flex-1 min-w-0 max-w-xl">
+        {onMenuClick && (
+          <button
+            type="button"
+            onClick={onMenuClick}
+            aria-label="Open navigation menu"
+            className="lg:hidden p-2 -ml-1 text-on-surface-variant hover:bg-surface-container-low rounded-lg transition-colors cursor-pointer shrink-0"
+          >
+            <span className="material-symbols-outlined">menu</span>
+          </button>
+        )}
         <div className="relative w-full group">
           <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">
             search
@@ -61,7 +75,7 @@ export function AdminHeader() {
       </div>
 
       {/* Top Bar Right Actions */}
-      <div className="flex items-center gap-4 relative">
+      <div className="flex items-center gap-1.5 sm:gap-4 relative shrink-0">
         {/* Notifications Bell — connected to Redux + WebSocket */}
         <NotificationBell />
 

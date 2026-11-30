@@ -241,8 +241,7 @@ export const selectUser = (state: RootState) => state?.auth?.user ?? null;
 export const selectIsAuthenticated = (state: RootState) =>
   Boolean(state?.auth?.isAuthenticated);
 
-export const selectRoleName = (state: RootState): RoleName => {
-  const user = state?.auth?.user;
+export function resolveUserRole(user: User | null | undefined): RoleName {
   if (!user) return "unknown";
 
   let roleName = "";
@@ -284,6 +283,9 @@ export const selectRoleName = (state: RootState): RoleName => {
   }
 
   return "customer";
-};
+}
+
+export const selectRoleName = (state: RootState): RoleName =>
+  resolveUserRole(state?.auth?.user);
 
 export default authSlice.reducer;
