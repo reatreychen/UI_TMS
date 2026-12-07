@@ -1377,6 +1377,25 @@ export default function AdminDashboardPage() {
             </div>
 
             <form onSubmit={handleCreateTicket} className="space-y-4">
+              <div className="flex items-center justify-between rounded-lg border border-primary/20 bg-primary/5 px-3 py-2">
+                <span className="text-xs font-semibold text-primary">
+                  Need sample data?
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewSubject("API webhook payload delivery failing under peak load");
+                    setNewDescription("Production webhooks are timing out with 504 errors after 14:00 UTC. Needs immediate triage and retry queue inspection.");
+                    setNewPriority("High");
+                    if (categories[0]?.id && !selectedCategoryId) {
+                      setSelectedCategoryId(categories[0].id);
+                    }
+                  }}
+                  className="rounded-md bg-primary px-2.5 py-1 text-xs font-bold text-on-primary hover:opacity-90 transition-opacity cursor-pointer"
+                >
+                  Fill Demo Ticket
+                </button>
+              </div>
               <div>
                 <label className="block text-xs font-bold text-outline uppercase mb-1">
                   Ticket Subject

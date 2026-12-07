@@ -43,6 +43,36 @@ const schema = z.object({
 
 type FormValues = z.infer<typeof schema>;
 
+const DEMO_TICKET_PRESETS = [
+  {
+    id: "webhook",
+    label: "API Webhook Timeout",
+    subject: "API webhook payload delivery failing with 504 timeout",
+    priority: "critical" as const,
+    categoryKeywords: ["it", "tech", "api", "support"],
+    description:
+      "Webhook callbacks to our production endpoint started timing out with HTTP 504 errors during peak traffic after 14:00 UTC. Retry queue is backing up and needs urgent investigation.",
+  },
+  {
+    id: "billing",
+    label: "Billing Invoice PDF",
+    subject: "Unable to download monthly enterprise invoice PDF",
+    priority: "high" as const,
+    categoryKeywords: ["billing", "finance", "customer", "support"],
+    description:
+      "When clicking Download Invoice on the Organization Billing page for this month, the request returns an empty response instead of the PDF statement.",
+  },
+  {
+    id: "oauth",
+    label: "Google SSO Setup",
+    subject: "Need assistance configuring Google OAuth SSO for team",
+    priority: "medium" as const,
+    categoryKeywords: ["security", "auth", "customer", "support", "it"],
+    description:
+      "We are onboarding 15 new support agents and want to restrict workspace sign-in to our Google Workspace domain using OAuth 2.0.",
+  },
+];
+
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
   return (
@@ -152,6 +182,21 @@ export function CreateTicketForm() {
   const removeFile = (index: number) =>
     setFiles((prev) => prev.filter((_, i) => i !== index));
 
+  const applyDemoPreset = (preset: (typeof DEMO_TICKET_PRESETS)[number]) => {
+    const matchedCategory =
+      categories.find((cat) =>
+        preset.categoryKeywords.some((kw) => cat.name.toLowerCase().includes(kw))
+      ) || categories[0];
+
+    setValue("subject", preset.subject, { shouldValidate: true });
+    setValue("priority", preset.priority, { shouldValidate: true });
+    setValue("description", preset.description, { shouldValidate: true });
+    if (matchedCategory?.id) {
+      setValue("categoryId", matchedCategory.id, { shouldValidate: true });
+    }
+    toast.success(`Loaded "${preset.label}" demo ticket.`);
+  };
+
   const onSubmit = async (values: FormValues) => {
     if (!currentUser?.id) {
       toast.error("You must be logged in to submit a ticket.");
@@ -209,6 +254,24 @@ export function CreateTicketForm() {
         <p className="text-sm sm:text-base text-slate-600">
           Share the details of your issue below and our support specialists will get back to you promptly.
         </p>
+
+        {/* Quick Demo Ticket Presets */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-700 mr-1">
+            <Sparkles className="size-3.5" aria-hidden />
+            Quick Demo Fill:
+          </span>
+          {DEMO_TICKET_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => applyDemoPreset(preset)}
+              className="rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-blue-500 hover:text-blue-700 transition-colors cursor-pointer shadow-2xs"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <form
