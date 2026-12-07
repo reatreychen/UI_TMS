@@ -28,6 +28,8 @@ export interface User {
   updatedAt: string;
 }
 
+export type DemoRole = "customer" | "agent" | "admin";
+
 export interface LoginPayload {
   email: string;
   password: string;
@@ -56,6 +58,11 @@ export interface ApiResponse<T> {
 export const authService = {
   async login(payload: LoginPayload): Promise<ApiResponse<AuthResponseData>> {
     const res = await api.post<ApiResponse<AuthResponseData>>("/auth/login", payload);
+    return res.data;
+  },
+
+  async demoLogin(role: DemoRole): Promise<ApiResponse<AuthResponseData>> {
+    const res = await api.post<ApiResponse<AuthResponseData>>("/auth/demo-login", { role });
     return res.data;
   },
 

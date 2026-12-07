@@ -4,6 +4,8 @@ import {
   User,
   LoginPayload,
   RegisterPayload,
+  DemoRole,
+  AuthResponseData,
 } from "../../services/authService";
 import type { RootState } from "../store";
 
@@ -57,6 +59,15 @@ const initialState: AuthState = {
   error: null,
 };
 
+function persistSession(data: AuthResponseData): User {
+  if (typeof window !== "undefined") {
+    localStorage.setItem("accessToken", data.accessToken);
+    localStorage.setItem("refreshToken", data.refreshToken);
+    localStorage.setItem("user", JSON.stringify(data.user));
+  }
+  return data.user;
+}
+
 export const loginThunk = createAsyncThunk<
   User,
   LoginPayload,
@@ -64,18 +75,25 @@ export const loginThunk = createAsyncThunk<
 >("auth/login", async (payload, { rejectWithValue }) => {
   try {
     const response = await authService.login(payload);
-    const { user, accessToken, refreshToken } = response.data;
-
-    if (typeof window !== "undefined") {
-      localStorage.setItem("accessToken", accessToken);
-      localStorage.setItem("refreshToken", refreshToken);
-      localStorage.setItem("user", JSON.stringify(user));
-    }
-
-    return user;
+    return persistSession(response.data);
   } catch (err: any) {
     const msg =
       err.response?.data?.message || err.message || "Failed to log in";
+    return rejectWithValue(msg);
+  }
+});
+
+export const demoLoginThunk = createAsyncThunk<
+  User,
+  DemoRole,
+  { rejectValue: string }
+>("auth/demoLogin", async (role, { rejectWithValue }) => {
+  try {
+    const response = await authService.demoLogin(role);
+    return persistSession(response.data);
+  } catch (err: any) {
+    const msg =
+      err.response?.data?.message || err.message || "Failed to sign in with demo account";
     return rejectWithValue(msg);
   }
 });
@@ -87,15 +105,7 @@ export const registerThunk = createAsyncThunk<
 >("auth/register", async (payload, { rejectWithValue }) => {
   try {
     const response = await authService.register(payload);
-    const { user, accessToken, refreshToken } = response.data;
-
-    if (typeof window !== "undefined") {
-      localStorage.setItem("accessToken", accessToken);
-      localStorage.setItem("refreshToken", refreshToken);
-      localStorage.setItem("user", JSON.stringify(user));
-    }
-
-    return user;
+    return persistSession(response.data);
   } catch (err: any) {
     const msg =
       err.response?.data?.message || err.message || "Registration failed";
@@ -184,6 +194,25 @@ export const authSlice = createSlice({
     builder.addCase(loginThunk.rejected, (state, action) => {
       state.isLoading = false;
       state.error = action.payload || "Login failed";
+    });
+
+    // Demo Login
+    builder.addCase(demoLoginThunk.pending, (state) => {
+      state.isLoading = true;
+      state.error = null;
+    });
+    builder.addCase(
+      demoLoginThunk.fulfilled,
+      (state, action: PayloadAction<User>) => {
+        state.isLoading = false;
+        state.isAuthenticated = true;
+        state.isInitialized = true;
+        state.user = action.payload;
+      },
+    );
+    builder.addCase(demoLoginThunk.rejected, (state, action) => {
+      state.isLoading = false;
+      state.error = action.payload || "Demo login failed";
     });
 
     // Register

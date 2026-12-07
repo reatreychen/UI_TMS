@@ -5,8 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
-import { loginThunk, logout, resolveUserRole, selectIsAuthenticated, selectUser } from "@/src/store/slices/authSlice";
+import { demoLoginThunk, loginThunk, logout, resolveUserRole, selectIsAuthenticated, selectUser } from "@/src/store/slices/authSlice";
+import { DemoRole } from "@/src/services/authService";
 import { API_URL } from "@/src/lib/api";
+
+const DEMO_ACCOUNTS: { role: DemoRole; label: string; hint: string; icon: string }[] = [
+  { role: "customer", label: "Customer", hint: "Help Center", icon: "person" },
+  { role: "agent", label: "Agent", hint: "Kanban Queue", icon: "support_agent" },
+  { role: "admin", label: "Admin", hint: "Full Suite", icon: "admin_panel_settings" },
+];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,6 +30,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [demoLoadingRole, setDemoLoadingRole] = useState<DemoRole | null>(null);
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [toastType, setToastType] = useState<"success" | "error">("success");
@@ -34,6 +42,20 @@ export default function LoginPage() {
     setTimeout(() => setShowToast(false), 3500);
   };
 
+  const redirectAfterAuth = (user: any) => {
+    const resolvedRole = resolveUserRole(user);
+
+    setTimeout(() => {
+      if (resolvedRole === "admin") {
+        router.push("/admin/dashboard");
+      } else if (resolvedRole === "agent") {
+        router.push("/agent/dashboard");
+      } else {
+        router.push("/customer/knowledge-base");
+      }
+    }, 500);
+  };
+
   const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -41,22 +63,24 @@ export default function LoginPage() {
     try {
       const user = await dispatch(loginThunk({ email, password })).unwrap();
       triggerToast("Authentication successful. Redirecting to workspace...", "success");
-
-      const resolvedRole = resolveUserRole(user);
-
-      setTimeout(() => {
-        if (resolvedRole === "admin") {
-          router.push("/admin/dashboard");
-        } else if (resolvedRole === "agent") {
-          router.push("/agent/dashboard");
-        } else {
-          router.push("/customer/knowledge-base");
-        }
-      }, 500);
+      redirectAfterAuth(user);
     } catch (err: any) {
       triggerToast(typeof err === "string" ? err : err?.message || "Failed to sign in. Please check your credentials.", "error");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleDemoSignIn = async (role: DemoRole) => {
+    setDemoLoadingRole(role);
+    try {
+      const user = await dispatch(demoLoginThunk(role)).unwrap();
+      triggerToast(`Signed in as Demo ${role.charAt(0).toUpperCase() + role.slice(1)}. Redirecting...`, "success");
+      redirectAfterAuth(user);
+    } catch (err: any) {
+      triggerToast(typeof err === "string" ? err : err?.message || "Demo sign-in failed. Please try again.", "error");
+    } finally {
+      setDemoLoadingRole(null);
     }
   };
 
@@ -219,6 +243,33 @@ export default function LoginPage() {
                 </svg>
                 <span>Sign in with Google</span>
               </button> 
+            </div>
+
+            {/* Quick 1-Click Demo Access */}
+            <div className="mt-5 pt-4 border-t border-outline-variant">
+              <p className="text-center text-xs font-semibold uppercase tracking-wider text-secondary mb-2.5">
+                Quick Demo Access
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {DEMO_ACCOUNTS.map((account) => {
+                  const isDemoLoading = demoLoadingRole === account.role;
+                  return (
+                    <button
+                      key={account.role}
+                      type="button"
+                      disabled={isLoading || demoLoadingRole !== null}
+                      onClick={() => handleDemoSignIn(account.role)}
+                      className="flex flex-col items-center justify-center gap-0.5 rounded-lg border border-outline-variant bg-surface-container-low/60 hover:bg-primary/5 hover:border-primary/40 py-2 px-2 transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      <span className={`material-symbols-outlined text-[18px] text-primary ${isDemoLoading ? "animate-spin" : ""}`}>
+                        {isDemoLoading ? "sync" : account.icon}
+                      </span>
+                      <span className="text-xs font-bold text-on-surface">{account.label}</span>
+                      <span className="text-[10px] text-secondary leading-tight">{account.hint}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="mt-stack-lg text-center">
